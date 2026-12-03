@@ -689,7 +689,7 @@ table.data tr:hover td { background: var(--surface); }
 .toc a.active { color: var(--accent); }
 
 @media (max-width: 860px) {
-  .doc-layout { grid-template-columns: 1fr; gap: 0; }
+  .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .toc { position: static; border-left: none; padding-left: 0; margin-bottom: 2rem; border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; }
   .info-grid { grid-template-columns: 1fr; }
 }
