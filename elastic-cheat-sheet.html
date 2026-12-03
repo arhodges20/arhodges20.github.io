@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elastic Query Cheat Sheet — Aydan Hodges</title>
+  <meta name="description" content="Quick reference for Elastic query languages: KQL, Lucene, EQL and ES|QL, with copy-ready examples, an SPL-to-ES|QL map and common ECS fields.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="icon" href="assets/images/white-cross.png" type="image/png">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KXF8Y0DEH6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-KXF8Y0DEH6');
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="https://www.biblegateway.com/passage/?search=Proverbs%2016:3&version=ESV" target="_blank" rel="noopener noreferrer" aria-label="Proverbs 16:3">
+        <img src="assets/images/white-cross.png" alt="White cross">
+        <span>aydanhodges.com</span>
+      </a>
+      <nav class="header-links" aria-label="Site links">
+        <a href="index.html">Home</a>
+        <a href="https://github.com/arhodges20" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg> GitHub</a>
+        <a href="https://www.linkedin.com/in/aydan-hodges/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg> LinkedIn</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">home</a><span class="sep">/</span>elastic-cheat-sheet</nav>
+        <p class="hero-kicker">index=references sourcetype=elastic <span class="pipe">|</span> table language, syntax, example</p>
+        <h1>Elastic Query Cheat Sheet</h1>
+        <p class="hero-sub">Quick reference for Elastic's query languages: KQL, Lucene, EQL and ES|QL. Every example is copy-ready and uses ECS field names.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="doc-layout">
+          <aside class="toc" aria-label="Table of contents">
+            <p class="toc-title">On this page</p>
+            <ol>
+              <li><a href="#which">1. Which Language When</a></li>
+              <li><a href="#kql">2. KQL Basics</a></li>
+              <li><a href="#kql-more">3. KQL Wildcards, Ranges &amp; Exists</a></li>
+              <li><a href="#lucene">4. Lucene</a></li>
+              <li><a href="#eql">5. EQL Basics</a></li>
+              <li><a href="#eql-seq">6. EQL Sequences</a></li>
+              <li><a href="#esql">7. ES|QL Basics</a></li>
+              <li><a href="#esql-stats">8. ES|QL Stats &amp; Time</a></li>
+              <li><a href="#esql-rules">9. ES|QL in Detection Rules</a></li>
+              <li><a href="#spl">10. SPL to ES|QL</a></li>
+              <li><a href="#ecs">11. Common ECS Fields</a></li>
+            </ol>
+          </aside>
+          <article class="prose">
+
+<h2 id="which">1. Which Language When</h2>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th scope="col">Language</th><th scope="col">Best for</th><th scope="col">Shape</th></tr></thead>
+  <tbody>
+    <tr><td>KQL</td><td>Everyday filtering in Discover, dashboards and simple query rules</td><td><code class="inline">field : value</code></td></tr>
+    <tr><td>Lucene</td><td>Regex, fuzzy matching and inclusive/exclusive ranges that KQL can't express</td><td><code class="inline">field:value</code></td></tr>
+    <tr><td>EQL</td><td>Event-based detections, especially ordered sequences of events</td><td><code class="inline">process where …</code></td></tr>
+    <tr><td>ES|QL</td><td>Piped searches: filter, transform, aggregate and shape results</td><td><code class="inline">FROM … | …</code></td></tr>
+  </tbody>
+</table></div>
+<p>KQL and Lucene only <em>filter</em> documents. EQL and ES|QL are full query languages with their own logic, functions and output.</p>
+
+<h2 id="kql">2. KQL Basics</h2>
+<p>Match a field value:</p>
+<div class="code-block"><pre><code>process.name : "powershell.exe"</code></pre></div>
+<p>Combine conditions with <code class="inline">and</code>, <code class="inline">or</code>, <code class="inline">not</code> and parentheses:</p>
+<div class="code-block"><pre><code>event.category : "process" and process.name : "powershell.exe" and not user.name : "SYSTEM"</code></pre></div>
+<p>Match any of several values for one field:</p>
+<div class="code-block"><pre><code>process.name : ("cmd.exe" or "powershell.exe" or "pwsh.exe")</code></pre></div>
+<ul>
+  <li><code class="inline">and</code> / <code class="inline">or</code> / <code class="inline">not</code> are not case-sensitive.</li>
+  <li>Values in keyword fields <strong>are</strong> case-sensitive: <code class="inline">"PowerShell.exe"</code> won't match <code class="inline">"powershell.exe"</code>.</li>
+  <li>Inside quotes, escape backslashes: <code class="inline">"C:\\Windows\\System32\\cmd.exe"</code>.</li>
+</ul>
+
+<h2 id="kql-more">3. KQL Wildcards, Ranges &amp; Exists</h2>
+<h3>Wildcards</h3>
+<p>Use <code class="inline">*</code> on an <em>unquoted</em> value. Inside quotes, <code class="inline">*</code> is a literal character.</p>
+<div class="code-block"><pre><code>process.command_line : *-EncodedCommand*</code></pre></div>
+<h3>Ranges</h3>
+<div class="code-block"><pre><code>destination.port &gt;= 1024 and destination.port &lt; 49152</code></pre></div>
+<h3>Field exists</h3>
+<div class="code-block"><pre><code>user.name : *</code></pre></div>
+<p>To find documents <em>missing</em> a field, negate it: <code class="inline">not user.name : *</code>.</p>
+
+<h2 id="lucene">4. Lucene</h2>
+<p>Switch the query bar's language to Lucene when you need these. Note that the operators are uppercase.</p>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th scope="col">Need</th><th scope="col">Lucene</th></tr></thead>
+  <tbody>
+    <tr><td>Boolean logic</td><td><code class="inline">process.name:cmd.exe AND NOT user.name:SYSTEM</code></td></tr>
+    <tr><td>Field exists</td><td><code class="inline">_exists_:user.name</code></td></tr>
+    <tr><td>Inclusive range</td><td><code class="inline">destination.port:[1024 TO 49151]</code></td></tr>
+    <tr><td>Exclusive range</td><td><code class="inline">event.duration:{0 TO 1000}</code></td></tr>
+    <tr><td>Regex</td><td><code class="inline">process.name:/(power|pw)sh.*/</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="eql">5. EQL Basics</h2>
+<p>An EQL query starts with an event category (the value of <code class="inline">event.category</code>), then <code class="inline">where</code> and a condition. Use <code class="inline">any</code> to match every category.</p>
+<div class="code-block"><pre><code>process where process.name == "cmd.exe" and process.parent.name == "winword.exe"</code></pre></div>
+<ul>
+  <li><code class="inline">==</code> is case-sensitive.</li>
+  <li><code class="inline">:</code> is case-insensitive and supports <code class="inline">*</code> wildcards.</li>
+</ul>
+<div class="code-block"><pre><code>process where process.name : ("cmd.exe", "powershell.exe") and process.command_line : "*-enc*"</code></pre></div>
+<h3>Useful functions</h3>
+<div class="code-block"><pre><code>network where not cidrMatch(destination.ip, "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")</code></pre></div>
+<ul>
+  <li><code class="inline">startsWith(field, "str")</code> / <code class="inline">endsWith(field, "str")</code></li>
+  <li><code class="inline">stringContains(field, "str")</code></li>
+  <li><code class="inline">length(field)</code></li>
+  <li><code class="inline">cidrMatch(ip_field, "cidr", …)</code></li>
+</ul>
+<h3>Pipes</h3>
+<div class="code-block"><pre><code>process where process.name : "powershell.exe" | tail 10</code></pre></div>
+<p><code class="inline">| head N</code> returns the first N matches and <code class="inline">| tail N</code> the most recent N.</p>
+
+<h2 id="eql-seq">6. EQL Sequences</h2>
+<p>A sequence matches events that happen in order. <code class="inline">by</code> ties them to the same entity and <code class="inline">maxspan</code> limits the time window.</p>
+<div class="code-block"><pre><code>sequence by host.id with maxspan=5m
+  [process where process.name : "winword.exe"]
+  [process where process.parent.name : "winword.exe" and process.name : ("cmd.exe", "powershell.exe")]</code></pre></div>
+<p>End a sequence early with <code class="inline">until</code>, for example when the process exits:</p>
+<div class="code-block"><pre><code>sequence by process.entity_id
+  [process where event.type == "start" and process.name : "rundll32.exe"]
+  [network where true]
+until [process where event.type == "end"]</code></pre></div>
+
+<h2 id="esql">7. ES|QL Basics</h2>
+<p>ES|QL starts with a source and pipes the results through commands, much like SPL.</p>
+<div class="code-block"><pre><code>FROM logs-endpoint.events.process-*
+| WHERE process.name == "powershell.exe"
+| KEEP @timestamp, host.name, user.name, process.command_line
+| SORT @timestamp DESC
+| LIMIT 100</code></pre></div>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th scope="col">Command</th><th scope="col">Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code class="inline">FROM</code></td><td>Choose the index pattern or data stream</td></tr>
+    <tr><td><code class="inline">WHERE</code></td><td>Filter rows</td></tr>
+    <tr><td><code class="inline">EVAL</code></td><td>Add or compute a column</td></tr>
+    <tr><td><code class="inline">KEEP</code> / <code class="inline">DROP</code></td><td>Choose which columns to return</td></tr>
+    <tr><td><code class="inline">RENAME</code></td><td>Rename a column: <code class="inline">RENAME a AS b</code></td></tr>
+    <tr><td><code class="inline">SORT</code></td><td>Order rows: <code class="inline">SORT field DESC</code></td></tr>
+    <tr><td><code class="inline">LIMIT</code></td><td>Cap the number of rows</td></tr>
+  </tbody>
+</table></div>
+<h3>Filtering patterns</h3>
+<div class="code-block"><pre><code>FROM logs-*
+| WHERE process.name IN ("cmd.exe", "powershell.exe")
+  AND process.command_line LIKE "*-enc*"
+  AND user.name IS NOT NULL</code></pre></div>
+<ul>
+  <li><code class="inline">==</code> is case-sensitive. For a case-insensitive match, use <code class="inline">TO_LOWER(field) == "value"</code>.</li>
+  <li><code class="inline">LIKE</code> takes <code class="inline">*</code> and <code class="inline">?</code> wildcards; <code class="inline">RLIKE</code> takes a regex.</li>
+  <li>Without a <code class="inline">LIMIT</code>, ES|QL returns at most 1,000 rows.</li>
+</ul>
+<h3>Parsing fields</h3>
+<div class="code-block"><pre><code>FROM logs-*
+| DISSECT message "%{date} %{level} %{msg}"
+| KEEP date, level, msg</code></pre></div>
+<p><code class="inline">DISSECT</code> splits on fixed delimiters. <code class="inline">GROK</code> uses regex-based patterns for messier text.</p>
+
+<h2 id="esql-stats">8. ES|QL Stats &amp; Time</h2>
+<h3>Count and group</h3>
+<div class="code-block"><pre><code>FROM logs-endpoint.events.process-*
+| STATS executions = COUNT(*), hosts = COUNT_DISTINCT(host.name) BY process.name
+| SORT executions DESC
+| LIMIT 20</code></pre></div>
+<p>Other aggregations: <code class="inline">MIN</code>, <code class="inline">MAX</code>, <code class="inline">AVG</code>, <code class="inline">SUM</code> and <code class="inline">VALUES</code> (all distinct values).</p>
+<h3>Relative time</h3>
+<div class="code-block"><pre><code>FROM logs-*
+| WHERE @timestamp &gt; NOW() - 1 hour</code></pre></div>
+<h3>Count per time bucket</h3>
+<div class="code-block"><pre><code>FROM logs-*
+| EVAL hour = DATE_TRUNC(1 hour, @timestamp)
+| STATS events = COUNT(*) BY hour
+| SORT hour</code></pre></div>
+
+<h2 id="esql-rules">9. ES|QL in Detection Rules</h2>
+<p>For a rule that returns individual events (no <code class="inline">STATS</code>), request the document metadata so Elastic can de-duplicate alerts:</p>
+<div class="code-block"><pre><code>FROM logs-endpoint.events.process-* METADATA _id, _index, _version
+| WHERE process.name == "powershell.exe" AND process.command_line LIKE "*-enc*"
+| KEEP @timestamp, host.name, user.name, process.name, process.command_line, _id, _index, _version</code></pre></div>
+<ul>
+  <li>Use <code class="inline">KEEP</code> to return the fields an analyst needs to triage the alert.</li>
+  <li>An aggregating rule (with <code class="inline">STATS</code>) creates one alert per result row, so group <code class="inline">BY</code> the entity you'd investigate, such as <code class="inline">host.name</code> or <code class="inline">user.name</code>.</li>
+</ul>
+
+<h2 id="spl">10. SPL to ES|QL</h2>
+<p>Coming from Splunk? Most of the <a href="spl-cheat-sheet.html">SPL cheat sheet</a> maps across directly.</p>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th scope="col">SPL</th><th scope="col">ES|QL</th></tr></thead>
+  <tbody>
+    <tr><td><code class="inline">index=web_logs</code></td><td><code class="inline">FROM web_logs</code></td></tr>
+    <tr><td><code class="inline">status=404</code></td><td><code class="inline">| WHERE status == 404</code></td></tr>
+    <tr><td><code class="inline">| table host, status</code></td><td><code class="inline">| KEEP host, status</code></td></tr>
+    <tr><td><code class="inline">| fields - status</code></td><td><code class="inline">| DROP status</code></td></tr>
+    <tr><td><code class="inline">| stats count by host</code></td><td><code class="inline">| STATS count = COUNT(*) BY host</code></td></tr>
+    <tr><td><code class="inline">| stats dc(user) by host</code></td><td><code class="inline">| STATS COUNT_DISTINCT(user) BY host</code></td></tr>
+    <tr><td><code class="inline">| eval x = a + b</code></td><td><code class="inline">| EVAL x = a + b</code></td></tr>
+    <tr><td><code class="inline">| rex "…"</code></td><td><code class="inline">| GROK</code> or <code class="inline">| DISSECT</code></td></tr>
+    <tr><td><code class="inline">| rename a AS b</code></td><td><code class="inline">| RENAME a AS b</code></td></tr>
+    <tr><td><code class="inline">| sort - count</code></td><td><code class="inline">| SORT count DESC</code></td></tr>
+    <tr><td><code class="inline">| head 10</code></td><td><code class="inline">| LIMIT 10</code></td></tr>
+    <tr><td><code class="inline">earliest=-1h</code></td><td><code class="inline">| WHERE @timestamp &gt; NOW() - 1 hour</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="ecs">11. Common ECS Fields</h2>
+<p>The Elastic Common Schema names fields the same way across data sources, so these work in every language above.</p>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th scope="col">Field</th><th scope="col">Holds</th></tr></thead>
+  <tbody>
+    <tr><td><code class="inline">@timestamp</code></td><td>When the event happened</td></tr>
+    <tr><td><code class="inline">event.category</code></td><td>Broad type: <code class="inline">process</code>, <code class="inline">network</code>, <code class="inline">file</code>, <code class="inline">authentication</code>…</td></tr>
+    <tr><td><code class="inline">event.action</code></td><td>What happened, as the source describes it</td></tr>
+    <tr><td><code class="inline">host.name</code></td><td>The host the event came from</td></tr>
+    <tr><td><code class="inline">user.name</code></td><td>The user involved</td></tr>
+    <tr><td><code class="inline">process.name</code></td><td>Executable name, e.g. <code class="inline">cmd.exe</code></td></tr>
+    <tr><td><code class="inline">process.command_line</code></td><td>Full command line</td></tr>
+    <tr><td><code class="inline">process.parent.name</code></td><td>Parent process name</td></tr>
+    <tr><td><code class="inline">file.path</code></td><td>Full path of a file</td></tr>
+    <tr><td><code class="inline">source.ip</code> / <code class="inline">destination.ip</code></td><td>Network endpoints</td></tr>
+  </tbody>
+</table></div>
+<p>See these languages in real rules in the <a href="rules/index.html">detection rule library</a>.</p>
+
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="footer-note">© 2026 Aydan Hodges</p>
+      <div class="footer-links">
+        <a href="https://github.com/arhodges20" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a href="https://www.linkedin.com/in/aydan-hodges/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/js/site.js"></script>
+</body>
+</html>
